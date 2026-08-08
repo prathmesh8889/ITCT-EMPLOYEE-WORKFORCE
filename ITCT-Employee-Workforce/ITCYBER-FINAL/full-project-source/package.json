@@ -1,0 +1,7 @@
+{
+  "name": "itcyber-workforce-os-vanilla",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Static HTML, CSS and JavaScript version of ITCYBER Workforce OS. No React, no build step, no dependencies."
+}

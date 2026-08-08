@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="ITCYBER Workforce OS - Employee management portal built with HTML, CSS and JavaScript." />
+  <title>ITCYBER Workforce OS</title>
+  <link rel="icon" type="image/webp" href="assets/images/it-cyber-logo.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <style>
+    /* Minimal inline fallback so the boot/diagnostic screen stays readable even
+       when assets/css/styles.css fails to load. */
+    #boot-diagnostic {
+      max-width: 640px; margin: 8vh auto; padding: 28px 32px;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #0f172a; background: #fff; border: 1px solid #e2e8f0;
+      border-radius: 14px; box-shadow: 0 16px 40px rgba(15,23,42,.08); line-height: 1.6;
+    }
+    #boot-diagnostic h1 { font-size: 19px; margin: 0 0 6px; }
+    #boot-diagnostic .sub { color: #64748b; font-size: 13.5px; margin: 0 0 18px; }
+    #boot-diagnostic ul { list-style: none; padding: 0; margin: 0 0 18px; }
+    #boot-diagnostic li {
+      display: flex; gap: 10px; align-items: flex-start; padding: 9px 0;
+      border-bottom: 1px solid #f1f5f9; font-size: 13.5px;
+    }
+    #boot-diagnostic li:last-child { border-bottom: 0; }
+    #boot-diagnostic code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px; padding: 1px 6px;
+    }
+    #boot-diagnostic .fix {
+      background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px;
+      padding: 14px 16px; font-size: 13.5px;
+    }
+    #boot-diagnostic .fix strong { display: block; margin-bottom: 6px; }
+    #boot-diagnostic .fix ol { margin: 6px 0 0; padding-left: 20px; }
+    #boot-diagnostic .fix li { display: list-item; border: 0; padding: 3px 0; }
+    @media (prefers-color-scheme: dark) {
+      #boot-diagnostic { background: #0f172a; color: #f8fafc; border-color: #243247; }
+      #boot-diagnostic code { background: #111c31; border-color: #243247; color: #f8fafc; }
+      #boot-diagnostic li { border-bottom-color: #1e293b; }
+      #boot-diagnostic .fix { background: rgba(217,119,6,.12); border-color: rgba(217,119,6,.4); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="boot-screen">
+      <img src="assets/images/it-cyber-logo.webp" alt="IT CYBER" style="width:72px;height:72px;object-fit:contain;border-radius:50%" />
+      <div class="spinner"></div>
+      <p>Loading Workforce OS...</p>
+    </div>
+  </div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <div id="modal-root"></div>
+  <script type="module" src="assets/js/app.js"></script>
+
+  <script>
+  /* ------------------------------------------------------------------------
+     Boot watchdog.
+     If the app has not rendered after 6 seconds, something failed to load.
+     Instead of spinning forever, probe every required asset and report exactly
+     which one is missing. Inline on purpose, so it still works when every
+     other file 404s.
+     ------------------------------------------------------------------------ */
+  (function () {
+    var REQUIRED = [
+      ['assets/css/styles.css', 'Stylesheet'],
+      ['assets/js/app.js', 'Main application'],
+      ['assets/js/messages.js', 'Messaging module'],
+      ['assets/js/config.js', 'Supabase configuration'],
+      ['assets/js/demo-data.js', 'Demo data'],
+      ['assets/images/it-cyber-logo.webp', 'Logo']
+    ];
+
+    var captured = [];
+    window.addEventListener('error', function (event) {
+      if (event.target && (event.target.tagName === 'SCRIPT' || event.target.tagName === 'LINK')) {
+        captured.push('Failed to load ' + (event.target.src || event.target.href));
+      } else if (event.message) {
+        captured.push(event.message);
+      }
+    }, true);
+
+    function booted() {
+      return !!(document.querySelector('.login-page') || document.querySelector('.app-shell'));
+    }
+
+    function probe(path) {
+      return fetch(path, { cache: 'no-store' })
+        .then(function (response) {
+          var type = response.headers.get('content-type') || '';
+          if (!response.ok) return { ok: false, note: 'HTTP ' + response.status };
+          if (/\.(js|css)$/.test(path) && type.indexOf('text/html') !== -1) {
+            return { ok: false, note: 'served as HTML — a catch-all rewrite is intercepting it' };
+          }
+          return { ok: true, note: 'OK' };
+        })
+        .catch(function (error) { return { ok: false, note: error.message || 'network error' }; });
+    }
+
+    function report() {
+      Promise.all(REQUIRED.map(function (item) { return probe(item[0]); })).then(function (results) {
+        var missing = [];
+        var rows = results.map(function (result, index) {
+          var path = REQUIRED[index][0], label = REQUIRED[index][1];
+          if (!result.ok) missing.push(path);
+          return '<li><span>' + (result.ok ? '\u2705' : '\u274C') + '</span><span><strong>' + label +
+                 '</strong><br/><code>' + path + '</code> \u2014 ' + result.note + '</span></li>';
+        }).join('');
+
+        var advice;
+        if (missing.length === 0) {
+          advice = '<div class="fix"><strong>All files are reachable.</strong>' +
+            'The failure is inside the application. Open DevTools (F12) \u2192 Console and read the first red error.' +
+            (captured.length ? '<br/><br/>Captured: <code>' + String(captured[0]).replace(/</g, '&lt;') + '</code>' : '') +
+            '</div>';
+        } else if (missing.length === REQUIRED.length) {
+          advice = '<div class="fix"><strong>The entire assets/ folder is missing from this deployment.</strong>' +
+            '<ol>' +
+            '<li>Extract the ZIP fully. <code>index.html</code> must sit directly next to an <code>assets/</code> folder.</li>' +
+            '<li>Upload the <em>contents</em> of that folder \u2014 not the ZIP, and not the folder that contains the folder.</li>' +
+            '<li>Vercel \u2192 Settings \u2192 General \u2192 <strong>Root Directory</strong> must point at the folder holding <code>index.html</code>.</li>' +
+            '<li>Framework Preset <strong>Other</strong>, Build Command empty, Output Directory <code>.</code></li>' +
+            '<li>Redeploy, then hard-refresh with Ctrl+Shift+R.</li>' +
+            '</ol></div>';
+        } else {
+          advice = '<div class="fix"><strong>Some files did not upload.</strong>' +
+            'Missing: <code>' + missing.join('</code>, <code>') + '</code><br/><br/>' +
+            'Re-upload the full project folder and redeploy. A partial upload stops the app from starting, ' +
+            'because <code>app.js</code> imports the other modules.</div>';
+        }
+
+        document.body.innerHTML =
+          '<div id="boot-diagnostic">' +
+          '<h1>Workforce OS could not start</h1>' +
+          '<p class="sub">The page loaded, but required files did not. Here is exactly what is missing.</p>' +
+          '<ul>' + rows + '</ul>' + advice +
+          '<p style="margin:18px 0 0;font-size:12.5px;color:#64748b">' +
+          'This screen appears only when startup fails. Once the files deploy correctly it never shows.' +
+          '</p></div>';
+      });
+    }
+
+    setTimeout(function () { if (!booted()) report(); }, 6000);
+  })();
+  </script>
+</body>
+</html>

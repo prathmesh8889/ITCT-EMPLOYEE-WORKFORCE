@@ -1,0 +1,123 @@
+ITCYBER Workforce OS — Build 2026.08.08-FINAL
+=============================================
+
+NEW: work history on every employee record, and an experience record for HR
+----------------------------------------------------------------------------
+Every project a person is assigned is now permanently part of their record:
+which project, which client, when they started, when they submitted, how many
+days it took, and whether it landed on time.
+
+Where it appears:
+
+  My Profile              -> "Work history" card. The employee sees their own
+                             project record, totals and tenure.
+
+  Administration ->        -> open any employee. The dialog now loads their
+  Employees -> View          full work history, plus an "Experience record"
+                             button.
+
+THE EXPERIENCE RECORD
+Click it and you get a print-ready document containing:
+
+  name, employee code, designation, department
+  date of joining, last working date, total service
+  employment type, work location
+  a written paragraph stating the role, the period, the number of projects
+    assigned, how many were delivered, and the total project days
+  clients served
+  skills on record
+  a table of every project with client, period, days and status
+  a signature line
+
+Buttons: "Print / Save PDF" opens a clean printable version (Ctrl+P then save
+as PDF), and "Copy summary" puts a plain-text version on the clipboard so you
+can paste it into your own letterhead template.
+
+Every number on it comes from the database. Nothing is typed by hand, so the
+certificate cannot drift from the actual record.
+
+WHO CAN SEE WHOSE RECORD
+  an employee            -> only their own
+  HR / Super Admin       -> anyone's
+  anyone with 'employees.manage' -> anyone's
+  a manager without that permission -> nobody's, not even their own team
+
+Verified against a real database: an employee asking for a colleague's record
+gets zero rows back, not an error page.
+
+
+STEP 1 — Run the SQL in order
+-----------------------------
+Folder: 1-SQL-RUN-IN-ORDER/
+
+  A_12_RECREATE_ADMIN.sql          fixes the kautuk@itcyber.in login
+  B_06_SECURE_MESSAGING.sql        private messaging
+  C_08_PROFILE_SELF_SERVICE.sql    staff can edit their own profile
+  D_11_ADMIN_ONLY_ATTENDANCE.sql   admin-only clock in / clock out
+  E_13_MY_PROJECTS.sql             the My Projects page
+  F_14_WORK_HISTORY.sql            work history + experience record   <- NEW
+
+For each: open in Notepad, Ctrl+A, Ctrl+C, then Supabase -> SQL Editor ->
+New query -> Ctrl+V -> Run. Each prints a verdict at the end.
+All are safe to run more than once. F needs E, so keep the order.
+
+Before running A, open it and change this line to the password you want:
+    set app.admin_password = 'Kautuk@2026';
+
+
+STEP 2 — Deploy
+---------------
+  Vercel -> Deployments -> Create Deployment
+  Drag ONLY  2-DEPLOY-TO-VERCEL/index.html
+  "Root (/)" must say:  index.html      (NOT "No root page")
+  Deploy -> Ctrl+Shift+R
+
+Sidebar bottom must read:  Build 2026.08.08-FINAL
+Click that build number for System Check, which tests all six SQL files
+against your live database and names anything still missing.
+
+
+HOW THE RECORD GETS BUILT
+-------------------------
+1. Admin or manager: Projects -> Create project -> pick the employee under
+   "Assigned employee", set start date and target delivery date.
+2. That employee: My Projects -> "Start working" when they begin.
+3. That employee: "Submit for review" with a handover note when done.
+4. The dates from steps 2 and 3 are what appear on the experience record.
+
+If an employee never presses those buttons the project still appears on their
+record, but with no start or submit date and no day count. Tell the team to
+use the buttons - that is what turns the system into a usable service record.
+
+
+WHAT WAS TESTED
+---------------
+Against a real PostgreSQL 16 instance, with a seeded 5-project history:
+  employee reads their own record             -> 5 projects, 155 days, 3 clients
+  tenure calculation                          -> "1 year 2 months"
+  on-time vs late delivery flag               -> correct on all rows
+  employee reads a colleague's history        -> 0 rows
+  employee reads a colleague's summary        -> 0 rows
+  uninvolved manager reads a junior's record  -> 0 rows
+  super admin reads anyone                    -> full record
+
+In the browser: all 38 pages render with no runtime errors, on both builds.
+The experience record was generated end to end and contains the joining date,
+service period, project count, day count, client list and project table.
+
+
+IF SOMETHING DOES NOT WORK
+--------------------------
+troubleshooting-10_FIX_LOGIN.sql          any "Invalid login credentials"
+troubleshooting-09_WHY_IS_RPC_FAILING.sql Messages page stuck in fallback mode
+troubleshooting-07_VERIFY_MESSAGING.sql   checks file B applied correctly
+
+Or open System Check in the app - it runs live tests and names the exact
+file still missing.
+
+
+FULL SOURCE
+-----------
+full-project-source/   Everything. After editing anything under assets/,
+                       rebuild the single file with:
+                           node build-standalone.mjs
